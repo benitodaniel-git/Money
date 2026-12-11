@@ -200,7 +200,7 @@ main{max-width:1080px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-ri
 .seg input:checked+span,.seg>button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 3px rgb(0 0 0/.15)}
 .seg input:focus-visible+span{outline:2px solid var(--co)}
 .fl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
-.fl select{font-size:15px;padding:6px 8px}
+.fl select{padding:6px 8px}
 .dh{display:flex;justify-content:space-between;gap:8px;margin:0 0 4px;font-size:13px;font-weight:600;color:var(--mut)}
 .day{padding:12px 16px 6px}
 @media(max-width:480px){.fl{grid-template-columns:1fr 1fr}.fl select:first-child{grid-column:1/-1}}
@@ -483,11 +483,14 @@ dialog.small{width:min(420px,calc(100% - 32px));border-radius:18px;padding:20px}
 .chip input:checked+span{background:var(--cob);border-color:var(--cob);color:#fff}.chip input:focus-visible+span{outline:2px solid var(--co)}
 .swatch span{width:40px;padding:0;justify-content:center;background:var(--c)!important;border-color:var(--c)!important}.swatch input:checked+span{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--c)}
 .icp span{width:44px;padding:0;justify-content:center}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left;line-height:1.3}input[type=date]::-webkit-date-and-time-value{text-align:left}
+.sh-h .btn{min-height:40px;padding:0 14px}
+.ops{display:flex;gap:6px;margin:6px 0 2px}.ops button{flex:1;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--zone);font:600 18px var(--f1);cursor:pointer;color:var(--ink)}
 details.more{margin-top:4px}details.more summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;color:var(--co)}
 </style>
 <dialog class="sheet" id="add" aria-labelledby="add-h">
 <form id="add-f" novalidate>
-  <header class="sh-h"><h2 id="add-h">New entry</h2><button class="ib" type="button" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <header class="sh-h"><h2 id="add-h">New entry</h2><button class="btn pri" type="submit">Save</button><button class="ib" type="button" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <div class="sh-b">
     <div class="seg" role="radiogroup" aria-label="Type">
       <label><input type="radio" name="ty" value="expense" checked><span>Expense</span></label>
@@ -496,6 +499,7 @@ details.more{margin-top:4px}details.more summary{min-height:44px;display:flex;al
     </div>
     <div class="chips" id="f-curs" role="radiogroup" aria-label="Currency"></div>
     <label class="amtbox"><span class="pre" id="f-sym">₹</span><input id="f-amt" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Amount"></label>
+    <div class="ops" aria-label="Calculator"><button type="button" data-op="+">+</button><button type="button" data-op="-">−</button><button type="button" data-op="*">×</button><button type="button" data-op="/">÷</button><button type="button" data-op="=">=</button></div>
     <p class="hint" id="f-hint"></p>
     <p class="err" id="f-err" hidden></p>
     <div class="cats" id="f-cats" role="radiogroup" aria-label="Category"></div>
@@ -516,7 +520,7 @@ details.more{margin-top:4px}details.more summary{min-height:44px;display:flex;al
 
 <dialog class="sheet" id="dlg" aria-labelledby="dlg-h">
 <form id="dlg-f" novalidate>
-  <header class="sh-h"><h2 id="dlg-h">Edit</h2><button class="ib" type="button" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <header class="sh-h"><h2 id="dlg-h">Edit</h2><button class="btn pri" type="submit" id="dlg-ok2">Save</button><button class="ib" type="button" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <div class="sh-b"><p class="err" id="dlg-err" hidden></p><div id="dlg-b"></div></div>
   <footer class="sh-f"><button class="btn danger" type="button" id="dlg-del" hidden>Delete</button><button class="btn pri wide" type="submit" id="dlg-ok">Save</button></footer>
 </form>
@@ -745,7 +749,7 @@ function dailyCheck(force) {
 {
 'use strict';
 /* ================= helpers ================= */
-const VER = '1.0.0';
+const VER = '1.1.0';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
@@ -859,7 +863,8 @@ function nf(c, k) {
 }
 const fmC = (n, c) => { n = r2(n); return nf(c, Number.isInteger(n) ? '0' : '2').format(n); };
 const conv = n => { const s = showCur(); return s === base() ? n : n / rate(s); };
-const fm = n => fmC(conv(n), showCur());
+const fm = n => { const v = conv(n); return fmC(Math.abs(v) >= 1000 ? Math.round(v) : v, showCur()); };
+const fk = n => { const s = fm(n); return s.length > 7 ? fc(n) : s; };
 const fc = n => nf(showCur(), 'c').format(Math.round(conv(n)));
 const fb = n => fmC(n, base());
 const sym = c => { try { return (nf(c, '0').formatToParts(1).find(p => p.type === 'currency') || {}).value || c; } catch { return c; } };
@@ -1094,7 +1099,7 @@ function openForm({title, body, ok = 'Save', del = '', onOk, onDel, onOpen}) {
   $('#dlg-h').textContent = title;
   const oldB = $('#dlg-b'), nb = oldB.cloneNode(false); oldB.replaceWith(nb); nb.innerHTML = body;
   $('#dlg-err').hidden = true;
-  $('#dlg-ok').textContent = ok;
+  $('#dlg-ok').textContent = ok; $('#dlg-ok2').textContent = ok;
   $('#dlg-del').hidden = !del; $('#dlg-del').textContent = del || 'Delete';
   dlgOk = onOk || null; dlgDel = onDel || null;
   openModal($('#dlg'));
@@ -1306,7 +1311,7 @@ const moneyFmt = () => `"${sym(base()).replace(/"/g, '')}"#,##0.00`;
 /* turn rows edited in the sheet back into app data */
 function applySheetEdits(sheets) {
   const lc = s => String(s ?? '').trim().toLowerCase();
-  const dt = v => { const s = String(v ?? '').trim(); if (isDate(s)) return s; const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s); return m ? `${m[3]}-${pad(m[2])}-${pad(m[1])}` : ''; };
+  const dt = v => { const s = String(v ?? '').trim(); if (isDate(s)) return s; if (/^\d{4}-\d{2}-\d{2}T/.test(s)) { const d = new Date(s); if (!isNaN(d)) return dstr(d); } const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s); return m ? `${m[3]}-${pad(m[2])}-${pad(m[1])}` : ''; };
   const n = v => typeof v === 'number' ? r2(v) : num(v);
   const rowsOf = name => { const v = sheets[name]; if (!Array.isArray(v) || !v.length) return null; const h = v[0].map(lc); return v.slice(1).filter(r => r.some(c => String(c ?? '').trim() !== '')).map(r => { const o = {}; h.forEach((k, i) => { o[k] = r[i]; }); return o; }); };
   const findCat = (name, type) => {
@@ -1326,13 +1331,14 @@ function applySheetEdits(sheets) {
     const old = new Map(S.tx.map(t => [t.id, t]));
     const list = [];
     for (const r of T) {
-      const date = dt(r['date']); if (!date) continue;
+      const keep = () => { const o = old.get(String(r['id'] ?? '').trim()); if (o) list.push(o); };
+      const date = dt(r['date']); if (!date) { keep(); continue; }
       const ty = lc(r['type']).startsWith('inc') ? 'income' : lc(r['type']).startsWith('tra') ? 'transfer' : 'expense';
       const cur = String(r['currency'] ?? '').trim().toUpperCase();
       const oa = n(r['original amount']);
       let amount = n(r['amount']);
       if (cur && cur !== base() && LOCALES[cur] && oa > 0) { const prev = old.get(String(r['id'] ?? '')); const sameOrig = prev && prev.oa === oa && prev.cur === cur; amount = sameOrig && !(amount > 0 && Math.abs(amount - prev.amount) > 0.009) ? prev.amount : (amount > 0 && prev && Math.abs(amount - prev.amount) > 0.009 ? amount : r2(oa * rate(cur))); }
-      if (!(amount > 0)) continue;
+      if (!(amount > 0)) { keep(); continue; }
       const id = String(r['id'] ?? '').trim() || uid();
       const t = Object.assign({}, old.get(id) || {at: new Date().toISOString()}, {id, type: ty, amount, date, note: String(r['note'] ?? '').slice(0, 120)});
       if (ty === 'transfer') { t.acct = findAcct(r['account']); t.to = findAcct(r['to account']); delete t.cat; }
@@ -1340,7 +1346,7 @@ function applySheetEdits(sheets) {
       if (cur && cur !== base() && LOCALES[cur] && oa > 0) { t.cur = cur; t.oa = oa; } else { delete t.cur; delete t.oa; }
       list.push(t);
     }
-    S.tx = list;
+    if (list.length || !S.tx.length) S.tx = list;
   }
   const E = rowsOf('EMI loans');
   if (E) {
@@ -1348,7 +1354,7 @@ function applySheetEdits(sheets) {
     const list = [];
     for (const r of E) {
       const principal = n(r['loan amount']), months = Math.round(n(r['tenure (months)'])), start = dt(r['first emi date']);
-      if (!(principal > 0) || !(months > 0) || !start) continue;
+      if (!(principal > 0) || !(months > 0) || !start) { const o = old.get(String(r['id'] ?? '').trim()); if (o) list.push(o); continue; }
       const id = String(r['id'] ?? '').trim() || uid();
       const kindTxt = lc(r['type']);
       const kind = Object.keys(LOAN_KINDS).find(k => kindTxt.startsWith(k) || lc(LOAN_KINDS[k][0]) === kindTxt) || 'other';
@@ -1357,7 +1363,7 @@ function applySheetEdits(sheets) {
       const fix = n(r['fixed emi']); L.emiFix = fix > 0 ? fix : 0;
       list.push(L);
     }
-    S.emis = list;
+    if (list.length || !S.emis.length) S.emis = list;
   }
   const PP = rowsOf('Part payments');
   if (PP) {
@@ -1376,7 +1382,7 @@ function applySheetEdits(sheets) {
     const list = [];
     for (const r of LD) {
       const amount = n(r['amount']), date = dt(r['date']), person = String(r['person'] ?? '').trim();
-      if (!(amount > 0) || !person) continue;
+      if (!(amount > 0) || !person) { const o = old.get(String(r['id'] ?? '').trim()); if (o) list.push(o); continue; }
       const id = String(r['id'] ?? '').trim() || uid();
       const l = Object.assign({pays: [], at: new Date().toISOString()}, old.get(id) || {}, {id, kind: lc(r['type']).startsWith('bor') ? 'borrowed' : 'lent', person: person.slice(0, 60), phone: String(r['phone'] ?? '').replace(/[^\d+]/g, ''), amount, date: date || today(), due: dt(r['return by']), note: String(r['note'] ?? '').slice(0, 120)});
       const back = n(r['returned']); const had = total(l.pays, p => p.amount);
@@ -1384,7 +1390,7 @@ function applySheetEdits(sheets) {
       l.closed = lc(r['status']) === 'settled' && loanOut(l) > 0 ? true : (lc(r['status']) === 'settled' ? l.closed : false);
       list.push(l);
     }
-    S.loans = list;
+    if (list.length || !S.loans.length) S.loans = list;
   }
 }
 
@@ -1556,6 +1562,10 @@ async function saveFile(name, data, mime) {
     }
   }
   const blob = data instanceof Blob ? data : new Blob([data], {type: mime});
+  if (isIOS && navigator.canShare) {
+    try { const f = new File([blob], name, {type: mime}); if (navigator.canShare({files: [f]})) { await navigator.share({files: [f]}); return true; } }
+    catch (e) { if (e && e.name === 'AbortError') return false; }
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
@@ -1563,6 +1573,7 @@ async function saveFile(name, data, mime) {
 }
 function exportData(withSecret) { const d = clone(S); if (!withSecret) d.settings.sync = {url: '', token: '', auto: true}; return d; }
 const fileDate = () => today();
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 /* ================= router & render ================= */
 const VIEWS = ['home', 'history', 'loans', 'emi', 'more', 'budgets', 'bills', 'goals', 'accounts', 'categories', 'currency', 'reports', 'excel', 'backup', 'prefs'];
@@ -1639,9 +1650,9 @@ function rHome() {
         : `<b class="out amt">${esc(fm(-rem))}</b> over your ${esc(fm(lim))} limit.`;
     } else left.textContent = rem >= 0 ? `${fm(rem)} under the ${fm(lim)} limit.` : `${fm(-rem)} over the ${fm(lim)} limit.`;
   } else { meter.hidden = true; left.innerHTML = `<a href="#budgets">Set a monthly limit</a> to see what you can still spend each day.`; }
-  $('#hm-inc').textContent = fm(a.inc); $('#hm-exp').textContent = fm(a.exp);
+  $('#hm-inc').textContent = fk(a.inc); $('#hm-exp').textContent = fk(a.exp);
   const net = r2(a.inc - a.exp);
-  $('#hm-net').textContent = fm(net); $('#hm-net').className = 'amt ' + (net < 0 ? 'out' : '');
+  $('#hm-net').textContent = fk(net); $('#hm-net').className = 'amt ' + (net < 0 ? 'out' : '');
   $('#hm-rate').textContent = a.inc > 0 ? `${pct(net, a.inc)}% of income` : '';
   // alerts
   const al = alerts();
@@ -1660,7 +1671,7 @@ function rHome() {
   let shown = cats.slice(0, 7);
   if (cats.length > 7) shown.push(['__rest', total(cats.slice(7), x => x[1])]);
   $('#hm-cats').innerHTML = cats.length ? shown.map(([id, v]) => {
-    const c = id === '__rest' ? {name: `${cats.length - 7} more categories`, icon: 'dots', color: '#868e96', limit: 0} : cat(id);
+    const c = id === '__rest' ? {name: `${cats.length - 7} more ${cats.length - 7 === 1 ? 'category' : 'categories'}`, icon: 'dots', color: '#868e96', limit: 0} : cat(id);
     return `<div class="row">${chipIc(c.icon, c.color)}<b>${esc(c.name)}</b><span class="v amt">${esc(fm(v))}<small>${pct(v, a.exp)}%</small></span><span class="bar"><i class="${barCls(v, c.limit)}" style="width:${(v / max * 100).toFixed(1)}%"></i></span>${c.limit > 0 ? `<small class="mut" style="grid-column:2/4">${esc(fm(v))} of ${esc(fm(c.limit))} limit</small>` : ''}</div>`;
   }).join('') : empty(`No spending recorded in ${fmtMonth(m)}.`, cur ? `<button class="btn pri" type="button" data-act="add">${ic('plus')}Add an expense</button>` : '');
   // trend
@@ -1709,14 +1720,14 @@ function rLoans() {
   $('#ln-emi').hidden = !isE; $('#ln-people').hidden = isE;
   if (isE) {
     const E = emiTotals();
-    $('#em-out').textContent = fm(E.out); $('#em-month').textContent = fm(E.month); $('#em-int').textContent = fm(E.intLeft);
+    $('#em-out').textContent = fk(E.out); $('#em-month').textContent = fk(E.month); $('#em-int').textContent = fk(E.intLeft);
     const list = S.emis.slice().sort((x, y) => (x.closed ? 1 : 0) - (y.closed ? 1 : 0));
     $('#em-list').innerHTML = list.length ? list.map(emiCard).join('') : empty('Add a car, home or gold loan to see its full EMI schedule, interest and balance, and to plan part payments.');
     return;
   }
   const L = lendTotals();
-  $('#ln-recv').textContent = fm(L.recv); $('#ln-recv-n').textContent = L.recvN ? plural(L.recvN, 'person', 'people') : 'Nobody';
-  $('#ln-pay').textContent = fm(L.pay); $('#ln-pay-n').textContent = L.payN ? plural(L.payN, 'person', 'people') : 'Nobody';
+  $('#ln-recv').textContent = fk(L.recv); $('#ln-recv-n').textContent = L.recvN ? plural(L.recvN, 'person', 'people') : 'Nobody';
+  $('#ln-pay').textContent = fk(L.pay); $('#ln-pay-n').textContent = L.payN ? plural(L.payN, 'person', 'people') : 'Nobody';
   const tab = UI.lnTab;
   const list = S.loans.filter(l => { const s = loanState(l).st; return tab === 'settled' ? s === 'settled' : s !== 'settled' && l.kind === tab; }).sort((x, y) => tab === 'settled' ? (x.date < y.date ? 1 : -1) : loanRank(x) - loanRank(y));
   $('#ln-list').innerHTML = list.length ? list.map(loanCard).join('') : empty(tab === 'lent' ? 'Nobody owes you money right now.' : tab === 'borrowed' ? 'You don’t owe anyone.' : 'Settled entries appear here.');
@@ -1861,7 +1872,7 @@ function rReports() {
   $$('#rp-tab button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === UI.rp)));
   const P = period(UI.rp), a = rangeAgg(P.from, P.to), pv = P.pf ? rangeAgg(P.pf, P.pt) : null, net = r2(a.inc - a.exp);
   const dl = (x, y, good) => { if (!pv) return ''; const d = delta(x, y); if (d === null) return ''; const up = d > 0; return `<span class="${(up === good) ? 'in' : 'out'}">${up ? '▲' : '▼'} ${Math.abs(d)}%</span> vs ${esc(P.label)}`; };
-  $('#rp-inc').textContent = fm(a.inc); $('#rp-exp').textContent = fm(a.exp); $('#rp-net').textContent = fm(net);
+  $('#rp-inc').textContent = fk(a.inc); $('#rp-exp').textContent = fk(a.exp); $('#rp-net').textContent = fk(net);
   $('#rp-inc-d').innerHTML = pv ? dl(a.inc, pv.inc, true) : ''; $('#rp-exp-d').innerHTML = pv ? dl(a.exp, pv.exp, false) : ''; $('#rp-net-d').textContent = a.inc > 0 ? `${pct(net, a.inc)}% of income kept` : '';
   const cats = [...a.cats.entries()].sort((x, y) => y[1] - x[1]);
   $('#rp-cats').innerHTML = cats.length ? cats.map(([id, v]) => { const c = cat(id), pvv = pv ? (pv.cats.get(id) || 0) : 0, d = pv ? delta(v, pvv) : null; return `<div class="row">${chipIc(c.icon, c.color)}<b>${esc(c.name)}</b><span class="v amt">${esc(fm(v))}<small>${pct(v, a.exp)}%</small></span><span class="bar"><i style="width:${(v / cats[0][1] * 100).toFixed(1)}%"></i></span>${d !== null ? `<small style="grid-column:2/4" class="${d > 0 ? 'out' : 'in'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}% vs ${esc(P.label)}</small>` : ''}</div>`; }).join('') : empty('No spending in this period.');
@@ -1870,7 +1881,7 @@ function rReports() {
   const ac = [...a.accts.entries()].sort((x, y) => y[1] - x[1]);
   $('#rp-acct').innerHTML = ac.length ? ac.map(([id, v]) => `<div class="row">${chipIc(acct(id).icon, '#1240e0')}<b>${esc(acct(id).name)}</b><span class="v amt">${esc(fm(v))}<small>${pct(v, a.exp)}%</small></span><span class="bar"><i style="width:${(v / ac[0][1] * 100).toFixed(1)}%"></i></span></div>`).join('') : empty('No spending in this period.');
   const E = emiTotals(), m = mk(today()), mi = agg(m).inc, L = lendTotals();
-  const emiPaidP = total(S.emis.map(x => schedule(x).rows.filter(r => r.date >= P.from && r.date <= P.to)).flat(), r => r.interest);
+  const emiPaidP = total(S.emis.map(x => schedule(x).rows.filter(r => r.date >= P.from && r.date <= P.to && r.date <= today())).flat(), r => r.interest);
   $('#rp-loans').innerHTML = S.emis.length ? `<div class="bl"><span>Still owed on ${plural(E.n, 'loan')}</span><b class="amt out">${esc(fm(E.out))}</b></div><div class="bl"><span>EMIs each month</span><b class="amt">${esc(fm(E.month))}</b></div><div class="bl"><span>Interest paid in this period</span><b class="amt">${esc(fm(emiPaidP))}</b></div><div class="bl"><span>Interest still to pay</span><b class="amt">${esc(fm(E.intLeft))}</b></div>${mi > 0 ? `<div class="bl"><span>EMIs as a share of this month’s income</span><b class="${pct(E.month, mi) > 40 ? 'out' : ''}">${pct(E.month, mi)}%</b></div>` : ''}${S.emis.map(x => { const s = schedule(x); return `<div class="row">${chipIc(emiKind(x)[1], '#1240e0')}<b>${esc(x.name)}</b><span class="v amt">${esc(fm(s.out))}</span><span class="bar"><i class="in" style="width:${(Math.max(0, x.principal - s.out) / Math.max(1, x.principal) * 100).toFixed(1)}%"></i></span></div>`; }).join('')}` : empty('No EMI loans added.', '<a class="btn" href="#loans">Add a loan</a>');
   const lentIn = S.loans.filter(l => l.date >= P.from && l.date <= P.to);
   const backIn = total(S.loans.flatMap(l => (l.pays || []).filter(p => p.date >= P.from && p.date <= P.to && l.kind === 'lent')), p => p.amount);
@@ -1990,7 +2001,14 @@ $('#add-f').addEventListener('change', e => {
   if (e.target.id === 'f-split') syncAddForm();
 });
 $('#add-f').addEventListener('input', e => { if (e.target.id === 'f-amt' || e.target.id === 'f-people') addHint(); });
-$('#add-f').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) $('#f-date').value = addDays(today(), +b.dataset.d); });
+$('#add-f').addEventListener('click', e => {
+  const op = e.target.closest('[data-op]');
+  if (!op) return;
+  const inp = $('#f-amt');
+  if (op.dataset.op === '=') { const n = evalAmt(inp.value); if (Number.isFinite(n)) inp.value = String(n); }
+  else inp.value = inp.value.replace(/[+\-*/]$/, '') + op.dataset.op;
+  addHint();
+});
 $('#add-f').addEventListener('submit', e => {
   e.preventDefault();
   $('#f-err').hidden = true;
@@ -2312,14 +2330,14 @@ function goalForm(g) {
 }
 function goalAdd(g) {
   if (!g) return;
-  openForm({title: `Add to ${g.name}`, ok: 'Add', body: `${field(`Amount (${esc(base())}). Use a minus sign to take money out.`, '<input id="ga-amt" inputmode="decimal" autocomplete="off">')}`,
-    onOk: () => { const a = num(fv('ga-amt')); if (!Number.isFinite(a) || a === 0) return formErr('Enter an amount.', '#ga-amt'); const u = act({core: true}, () => { g.saved = r2(Math.max(0, (Number(g.saved) || 0) + a)); }); if (u) toast(`${g.name}: ${fb(g.saved)} saved`, u); }});
+  openForm({title: g.name, ok: 'Save', body: `<div class="seg" role="radiogroup" aria-label="Direction"><label><input type="radio" name="gd" value="1" checked><span>Add money</span></label><label><input type="radio" name="gd" value="-1"><span>Take out</span></label></div>${field(`Amount (${esc(base())})`, '<input id="ga-amt" inputmode="decimal" autocomplete="off">')}`,
+    onOk: () => { const a0 = num(fv('ga-amt')); if (!(a0 > 0)) return formErr('Enter an amount.', '#ga-amt'); const a = a0 * Number(($('input[name=gd]:checked') || {}).value || 1); const u = act({core: true}, () => { g.saved = r2(Math.max(0, (Number(g.saved) || 0) + a)); }); if (u) toast(`${g.name}: ${fb(g.saved)} saved`, u); }});
 }
 function acctForm(a) {
   const x = a || {icon: 'bank', opening: 0};
   const used = a ? S.tx.some(t => t.acct === a.id || t.to === a.id) : false;
   openForm({title: a ? 'Edit account' : 'New account', del: a && !used && S.accounts.length > 1 ? 'Delete' : '',
-    body: `${field('Name', `<input id="a-name" maxlength="30" value="${esc(x.name || '')}" placeholder="HDFC savings, Wallet…">`)}${field(`Balance before you started tracking (${esc(base())})`, `<input id="a-open" inputmode="decimal" value="${esc(String(x.opening || 0))}">`)}<div class="field"><span>Icon</span><div class="chips">${['cash', 'bank', 'card', 'wallet', 'phone', 'trend'].map(i => `<label class="chip icp"><input type="radio" name="aic" value="${i}"${i === x.icon ? ' checked' : ''}><span>${ic(i)}</span></label>`).join('')}</div></div>${a && used ? '<p class="mut small">This account has entries, so it can’t be deleted.</p>' : ''}`,
+    body: `${field('Name', `<input id="a-name" maxlength="30" value="${esc(x.name || '')}" placeholder="HDFC savings, Wallet…">`)}${field(`Balance before you started tracking (${esc(base())})`, `<input id="a-open" inputmode="text" value="${esc(String(x.opening || 0))}">`)}<div class="field"><span>Icon</span><div class="chips">${['cash', 'bank', 'card', 'wallet', 'phone', 'trend'].map(i => `<label class="chip icp"><input type="radio" name="aic" value="${i}"${i === x.icon ? ' checked' : ''}><span>${ic(i)}</span></label>`).join('')}</div></div>${a && used ? '<p class="mut small">This account has entries, so it can’t be deleted.</p>' : ''}`,
     onOk: () => { if (!fv('a-name')) return formErr('Name the account.', '#a-name'); const op = num(fv('a-open')); const rec = {name: fv('a-name'), opening: Number.isFinite(op) ? op : 0, icon: ($('input[name=aic]:checked') || {}).value || 'bank'}; const u = act({core: true}, () => { if (a) Object.assign(a, rec); else S.accounts.push(Object.assign({id: uid()}, rec)); }); if (u) toast('Account saved', u); },
     onDel: async () => { if (!await ask(`Delete the account “${a.name}”?`, 'Delete', true)) return false; const u = act({core: true}, () => { S.accounts = S.accounts.filter(q => q.id !== a.id); }); if (u) toast('Deleted', u); }});
 }
@@ -2451,7 +2469,7 @@ function onReady() {
   }
 }
 if (inClaude) Store.initClaude(); else Store.initLocal();
-window.__mt = {get S() { return S; }, xlsx, buildTables, schedule, applySheetEdits, evalAmt, Store};
+window.__mt = {get S() { return S; }, UI, xlsx, buildTables, schedule, applySheetEdits, evalAmt, Store};
 }
 
 </script>
